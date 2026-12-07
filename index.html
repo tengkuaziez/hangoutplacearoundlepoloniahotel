@@ -1,0 +1,308 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Nongkrong sekitar LePolonia Hotel</title>
+<meta name="description" content="Peta warkop dan kafe dalam radius 2 km dari LePolonia Hotel & Convention, Medan.">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{--ink:#1d140f;--mute:#6d625b;--line:#e8e1db;--bg:#fff;--soft:#f6f2ee;--wk:#a0521f;--cf:#0b7480;--ht:#d7263d;--b1:#f2c14e;--b2:#4cc9f0;--b3:#f78c6b;--panel:380px}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%;font:15px/1.45 "Plus Jakarta Sans",system-ui,sans-serif;color:var(--ink);background:#111}
+button{font:inherit;color:inherit;cursor:pointer}
+#map{position:fixed;inset:0;z-index:0;background:#1b1b1b}
+.leaflet-container{font:inherit}
+
+/* ---------- top bar: judul + tab radius ---------- */
+.top{position:fixed;z-index:500;top:max(12px,env(safe-area-inset-top));left:12px;right:calc(var(--panel) + 28px);display:flex;flex-direction:column;gap:8px;pointer-events:none}
+.title{pointer-events:auto;align-self:flex-start;background:var(--bg);border-radius:12px;padding:8px 14px;box-shadow:0 2px 10px #0003;font-weight:700;font-size:15px;display:flex;align-items:center;gap:8px;max-width:100%}
+.title .pin{width:10px;height:10px;border-radius:50%;background:var(--ht);flex:none}
+.title span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tabs{pointer-events:auto;display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;padding:2px}
+.tabs::-webkit-scrollbar{display:none}
+.tab{flex:none;border:0;background:var(--bg);border-radius:999px;padding:0 14px;min-height:38px;font-weight:600;font-size:14px;box-shadow:0 2px 8px #0003;display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
+.tab .sw{width:10px;height:10px;border-radius:50%}
+.tab[aria-pressed=true]{background:var(--ink);color:#fff}
+.tab:focus-visible,.card:focus-visible,.ctl button:focus-visible{outline:3px solid var(--b2);outline-offset:2px}
+
+/* ---------- panel kanan (desktop/tablet) / bottom sheet (HP) ---------- */
+.panel{position:fixed;z-index:600;top:12px;right:12px;bottom:12px;width:var(--panel);background:var(--bg);border-radius:16px;box-shadow:0 6px 24px #0004;display:flex;flex-direction:column;overflow:hidden}
+.ph{padding:14px 16px 10px;border-bottom:1px solid var(--line)}
+.grab{display:none}
+.eyebrow{font-size:12px;color:var(--mute);font-weight:600}
+.ph h2{margin:2px 0 8px;font-size:22px;line-height:1.15;font-weight:800}
+.row{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.chip{border:1px solid var(--line);background:var(--soft);border-radius:999px;min-height:34px;padding:0 12px;font-size:13px;font-weight:600;display:inline-flex;align-items:center;gap:6px}
+.chip[aria-pressed=true]{background:var(--ink);border-color:var(--ink);color:#fff}
+.chip .sw{width:9px;height:9px;border-radius:50%}
+.count{margin-left:auto;font-size:13px;color:var(--mute);font-weight:600}
+.list{overflow-y:auto;padding:6px 10px 16px;flex:1;-webkit-overflow-scrolling:touch}
+.gh{position:sticky;top:0;background:var(--bg);z-index:1;font-size:13px;font-weight:700;color:var(--mute);padding:10px 6px 6px;display:flex;align-items:center;gap:8px}
+.gh i{width:10px;height:10px;border-radius:50%;display:inline-block}
+.card{display:grid;grid-template-columns:36px minmax(0,1fr);gap:10px;width:100%;text-align:left;background:none;border:0;border-bottom:1px solid var(--line);padding:11px 6px;border-radius:10px}
+.card:hover{background:var(--soft)}
+.card.on{background:#fff4e8;box-shadow:inset 3px 0 0 var(--wk)}
+.num{width:32px;height:32px;border-radius:50%;color:#fff;font-weight:800;font-size:13px;display:grid;place-items:center;box-shadow:0 0 0 2px #fff,0 1px 4px #0004}
+.nm{font-weight:700;font-size:15px;line-height:1.25}
+.meta{font-size:13px;color:var(--mute);margin-top:2px}
+.meta b{color:var(--ink);font-weight:700}
+.note{font-size:13.5px;margin-top:3px}
+.acts{display:flex;gap:6px;margin-top:8px;flex-wrap:wrap}
+.btn{display:inline-flex;align-items:center;gap:6px;min-height:34px;padding:0 12px;border-radius:999px;font-size:13px;font-weight:700;text-decoration:none;border:1px solid var(--line);color:var(--ink);background:var(--bg)}
+.btn.pri{background:var(--ink);color:#fff;border-color:var(--ink)}
+.foot{font-size:11.5px;color:var(--mute);padding:8px 16px 12px;border-top:1px solid var(--line)}
+
+/* ---------- kontrol peta ---------- */
+.ctl{position:fixed;z-index:500;left:12px;bottom:calc(24px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:6px}
+.ctl button{width:44px;height:44px;border:0;border-radius:12px;background:var(--bg);box-shadow:0 2px 8px #0003;display:grid;place-items:center;font-weight:800;font-size:18px}
+.ctl button[aria-pressed=true]{background:var(--ink);color:#fff}
+.ctl svg{width:20px;height:20px}
+.toast{position:fixed;z-index:700;left:50%;transform:translateX(-50%);bottom:24px;background:var(--ink);color:#fff;padding:10px 16px;border-radius:10px;font-size:14px;opacity:0;pointer-events:none;transition:opacity .2s}
+.toast.show{opacity:1}
+
+/* ---------- marker ---------- */
+.mk{width:30px;height:30px;border-radius:50%;color:#fff;font-weight:800;font-size:13px;display:grid;place-items:center;border:2.5px solid #fff;box-shadow:0 2px 6px #0007;transition:transform .15s}
+.mk.on{transform:scale(1.3);border-color:#ffd166}
+.hotel{width:40px;height:40px;border-radius:50%;background:var(--ht);border:3px solid #fff;box-shadow:0 0 0 6px #d7263d55,0 3px 10px #0008;display:grid;place-items:center}
+.hotel svg{width:20px;height:20px;fill:#fff}
+.lbl{background:#000a;color:#fff;border:0;border-radius:6px;font-weight:700;font-size:12px;padding:2px 7px;box-shadow:none}
+.lbl::before{display:none}
+.rlbl{background:none;border:0;box-shadow:none;color:#fff;font-weight:800;font-size:12px;text-shadow:0 1px 3px #000,0 0 6px #000}
+.rlbl::before{display:none}
+.leaflet-popup-content-wrapper{border-radius:12px}
+.leaflet-popup-content{margin:12px 14px;font-size:14px;min-width:200px}
+.pp .nm{font-size:15px}
+.leaflet-control-layers{border-radius:12px!important;border:0!important;box-shadow:0 2px 8px #0003!important;font-size:13px}
+
+@media (min-width:701px){.leaflet-right{right:calc(var(--panel) + 14px)}}
+/* ---------- tablet ---------- */
+@media (max-width:1024px){:root{--panel:340px}.ph h2{font-size:20px}}
+
+/* ---------- HP: panel jadi bottom sheet ---------- */
+@media (max-width:700px){
+  .top{right:12px;left:12px}
+  .title{font-size:14px;padding:7px 12px}
+  .panel{top:auto;left:0;right:0;bottom:0;width:auto;border-radius:18px 18px 0 0;height:46vh;height:46dvh;transition:height .25s ease;padding-bottom:env(safe-area-inset-bottom)}
+  .panel.min{height:118px}
+  .panel.max{height:86vh;height:86dvh}
+  .grab{display:block;width:100%;border:0;background:none;padding:8px 0 2px}
+  .grab span{display:block;width:44px;height:5px;border-radius:9px;background:#cfc6bf;margin:auto}
+  .ph{padding:2px 14px 10px}
+  .ph h2{font-size:18px;margin-bottom:6px}
+  .foot{font-size:10.5px;padding:6px 14px 8px}
+  .leaflet-bottom.leaflet-right{display:none}
+  .ctl{bottom:auto;top:calc(110px + env(safe-area-inset-top));left:auto;right:12px}
+  .leaflet-top.leaflet-right{top:calc(160px + 3*50px)}
+}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<div id="map" role="application" aria-label="Peta satelit sekitar LePolonia Hotel"></div>
+
+<div class="top">
+  <div class="title"><i class="pin"></i><span>Tempat nongkrong di sekitar LePolonia Hotel</span></div>
+  <div class="tabs" id="tabs" role="toolbar" aria-label="Pilih radius">
+    <button class="tab" data-b="0" aria-pressed="true">Semua</button>
+    <button class="tab" data-b="1" aria-pressed="false"><i class="sw" style="background:var(--b1)"></i>0–500 m</button>
+    <button class="tab" data-b="2" aria-pressed="false"><i class="sw" style="background:var(--b2)"></i>500 m–1 km</button>
+    <button class="tab" data-b="3" aria-pressed="false"><i class="sw" style="background:var(--b3)"></i>1–2 km</button>
+  </div>
+</div>
+
+<div class="ctl">
+  <button id="bHome" title="Kembali ke hotel" aria-label="Kembali ke hotel"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 3 2 11h3v9h5v-6h4v6h5v-9h3z"/></svg></button>
+  <button id="bMe" title="Lokasi saya" aria-label="Lokasi saya"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="12" r="4"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></svg></button>
+  <button id="bLbl" title="Tampilkan nama tempat" aria-label="Tampilkan nama tempat" aria-pressed="true"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M4 5h16v3H13.5v11h-3V8H4z"/></svg></button>
+</div>
+
+<aside class="panel" id="panel">
+  <button class="grab" id="grab" aria-label="Perbesar atau perkecil daftar"><span></span></button>
+  <div class="ph">
+    <div class="eyebrow" id="eb">Radius dari LePolonia Hotel</div>
+    <h2 id="ht">Semua tempat (0–2 km)</h2>
+    <div class="row">
+      <button class="chip" data-t="warkop" aria-pressed="true"><i class="sw" style="background:var(--wk)"></i>Warkop</button>
+      <button class="chip" data-t="cafe" aria-pressed="true"><i class="sw" style="background:var(--cf)"></i>Kafe</button>
+      <button class="chip" id="bOpen" aria-pressed="false">Buka sekarang</button>
+      <span class="count" id="cnt"></span>
+    </div>
+  </div>
+  <div class="list" id="list"></div>
+  <div class="foot">Lokasi, rating &amp; jam buka dari Google Maps (Des 2026), bisa berubah. Jarak = garis lurus dari hotel. Citra satelit © Esri, Maxar, Earthstar Geographics.</div>
+</aside>
+<div class="toast" id="toast"></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<script>
+{
+/* ================= DATA ================= */
+const HOTEL={n:"LePolonia Hotel & Convention",a:"Jl. Jenderal Sudirman No.14-18, Madras Hulu, Medan Polonia",lat:3.5766763,lng:98.6751678};
+/* [nama, jenis, lat, lng, place_id, rating, ulasan, jam buka (Senin..Minggu: [buka,tutup] jam desimal, null=tutup, [0,24]=24 jam), teks jam, catatan] */
+const E=(o,c,days)=>{const a=[];for(let i=0;i<7;i++)a.push(days&&days[i]!==undefined?days[i]:[o,c]);return a};
+const PLACES=[
+["JON COFFEE POLONIA","warkop",3.5773035,98.6746916,"ChIJZcXsoUAxMTARQVQ31_8I0Ak",5.0,13,E(8,18,{6:null}),"08.00–18.00, Minggu tutup","Warkop murah, burgernya dipuji"],
+["Warkop Jurnalis","warkop",3.5771857,98.675941,"ChIJC3GjjzMwMTAR4RweitX0G4w",4.3,286,E(0,24),"24 jam","Kopi ala Aceh, tempat kumpul wartawan"],
+["Roemah Njonja","cafe",3.577717,98.6750083,"ChIJp01hBgAxMTARvwLSJuml2uU",4.6,164,E(7,21),"07.00–21.00","Kopitiam homey, kopi arang, misua; tanpa AC"],
+["Sangrai coffee house","cafe",3.5781505,98.67355,"ChIJF4ZB71oxMTARCYFdSNeYxnA",4.8,879,E(8,21),"08.00–21.00","Specialty coffee, banyak colokan, enak buat kerja"],
+["Warkop Agam Dipo (Bangla Texas)","warkop",3.5768601,98.6726046,"ChIJ4X-PiZsxMTARzIB-sd8iAug",4.0,17,E(0,24),"24 jam","Porsi besar, layanan kadang lambat"],
+["Kopeakoé","cafe",3.57537,98.6777622,"ChIJk1vyoZkxMTARNWT7DKjVHeA",4.6,230,E(9,21,{6:[10,21]}),"09.00–21.00","Kopi gula aren & kayu manis, area outdoor"],
+["6.33 Kopitiam","cafe",3.5780074,98.6720444,"ChIJBTE2H6AxMTARIZbiJB_a1GA",5.0,9,E(6.5,18,{6:null}),"06.30–18.00, Minggu tutup","Kopitiam pagi, cocok sarapan"],
+["Roemah Kopi Wak Noer","cafe",3.5761881,98.6714463,"ChIJyRVrczIwMTARSqxqhd1jXLQ",4.3,1238,E(8,22.5),"08.00–22.30","Suasana vintage, cocok diskusi kecil"],
+["Junction Café","cafe",3.5779448,98.6714608,"ChIJtR0IhzIwMTARgBJsUzkHnzU",4.4,1659,E(8,22,{6:[7.5,22]}),"08.00–22.00","Luas: ruang AC, smoking, outdoor, lantai 2"],
+["Warkop Ramah Tamah","warkop",3.5766504,98.6791262,"ChIJP-FjSjQwMTARiVd-3fYm81o",4.5,973,E(0,24),"24 jam","Terkenal dengan Indomie Bangladesh"],
+["Pausa Coffee","cafe",3.5781813,98.6708462,"ChIJC5YrXgAxMTARTW0SG-4cPKg",5.0,42,E(9,20,{0:[9,21],5:null,6:null}),"09.00–20.00, Sab–Min tutup","Kecil, murah, menghadap jalan"],
+["Kopi Tengah Kota","cafe",3.5816708,98.6758653,"ChIJP7i8YgAxMTARAMm-1vabNhw",4.9,8,null,"Jam buka belum tercantum","Tenang meski di tengah kota"],
+["Warkop Agam Cik Ditiro","warkop",3.577285,98.6694888,"ChIJi5L7OK0xMTARfrdlBEn6ZUw",3.9,100,E(0,24),"24 jam","Warkop untuk makan malam larut"],
+["The Mayor","cafe",3.5722054,98.6713792,"ChIJw9sDPhUxMTARfuSZohjcOc0",4.4,455,E(8,22,{5:[8,23],6:[8,23]}),"08.00–22.00 (Sab–Min 23.00)","Luas, kolam koi, croissant pizza"],
+["Warkop Babeh Walikota","warkop",3.5716617,98.6717033,"ChIJF1EXGDAwMTAR81JxVaOb2CE",4.8,30,E(0,24),"24 jam","Depan KFC Walikota, Indomie kuah enak"],
+["MADDIN","cafe",3.5793557,98.6691908,"ChIJI5Mj8bIxMTARszvOhc6FYdg",4.6,137,E(7.5,18),"07.30–18.00","Kopi enak, tempat kecil, parkir luas"],
+["Paulownia","cafe",3.5794576,98.6692257,"ChIJ4w4niCcxMTARLjchLjYrzeE",4.8,472,E(9,21.75),"09.00–21.45","Masakan peranakan, ramai saat makan malam"],
+["Coffeenatics - Cik Ditiro","cafe",3.581343,98.669,"ChIJ08r3ztIxMTARgOyE9YHePmc",4.5,1310,E(8,22),"08.00–22.00","Roastery perintis di Medan, manual brew"],
+["Easy Eats Cafe","cafe",3.5714102,98.6676957,"ChIJSQS9fgAxMTAR0YNetFk-R0g",4.5,404,E(8,21.5,{5:[8,22]}),"08.00–21.30","Luas dan sejuk, cocok rombongan"],
+["Candu Kuphi Abdullah Lubis","cafe",3.5768683,98.6657691,"ChIJp0VsT0AxMTARNwCtyW5XAw8",4.5,425,E(6.5,24.5),"06.30–00.30","Buka pagi sampai lewat tengah malam"],
+["Sudut Jalan Coffee & Eatery","cafe",3.5879129,98.6721105,"ChIJhxx7PUQxMTARX2LDxD4ZFbQ",4.7,804,E(10,22,{5:[10,23],6:[10,23]}),"10.00–22.00 (Sab–Min 23.00)","Hijau, ada rooftop; bisa antre"],
+["MONO Coffee & Eatery","cafe",3.5710697,98.6648631,"ChIJT_u1IwAxMTARhSz3LEg-by0",4.8,19,E(8,20),"08.00–20.00","Minimalis dan tenang"],
+["Depo Rumah Coffee","cafe",3.5839494,98.6652108,"ChIJDfD6JQAxMTARa5SenxT_dDc",5.0,180,E(9.5,17.5,{6:null}),"09.30–17.30, Minggu tutup","Ada coworking, cocok kerja siang"],
+["Bellis Coffee","cafe",3.5710818,98.663972,"ChIJ73baBvkxMTAR1YWlIBicj78",5.0,9,E(8,23,{5:[8,23.5]}),"08.00–23.00","Berry Americano jadi andalan"],
+["Aji Coffee Katamso","warkop",3.5666629,98.6880946,"ChIJBZL31iIxMTARJHzC8xsFk8A",4.8,49,E(7.5,19,{6:[9,19]}),"07.30–19.00","Kedai kopi old-school, jual biji kopi"],
+["Cold 'N Brew Medan","cafe",3.5767344,98.6575634,"ChIJjxHW9MQvMTAR33cCHyC5fhM",4.1,706,E(0,24),"24 jam","Live music akhir pekan"]
+];
+
+/* ================= HELPERS ================= */
+const BANDS={1:{t:"0–500 m",r:500,c:"#f2c14e"},2:{t:"500 m – 1 km",r:1000,c:"#4cc9f0"},3:{t:"1 – 2 km",r:2000,c:"#f78c6b"}};
+const COL={warkop:"#a0521f",cafe:"#0b7480"};
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const hav=(a,b,c,d)=>{const R=6371000,r=Math.PI/180,x=Math.sin((c-a)*r/2)**2+Math.cos(a*r)*Math.cos(c*r)*Math.sin((d-b)*r/2)**2;return 2*R*Math.asin(Math.sqrt(x))};
+const fmt=d=>d<1000?Math.round(d/10)*10+" m":(d/1000).toFixed(2).replace(".",",")+" km";
+const gmPlace=p=>"https://www.google.com/maps/search/?api=1&query="+encodeURIComponent(p.n+" Medan")+"&query_place_id="+p.id;
+const gmRoute=p=>"https://www.google.com/maps/dir/?api=1&origin="+HOTEL.lat+","+HOTEL.lng+"&destination="+encodeURIComponent(p.n+" Medan")+"&destination_place_id="+p.id+"&travelmode="+(p.d<1000?"walking":"driving");
+function openNow(p){ if(!p.h)return null;
+  const now=new Date(),dow=(now.getDay()+6)%7,t=now.getHours()+now.getMinutes()/60;
+  const today=p.h[dow],yest=p.h[(dow+6)%7];
+  if(yest&&yest[1]>24&&t<yest[1]-24)return true;
+  if(!today)return false; return t>=today[0]&&t<Math.min(today[1],24)||today[1]>=24&&t>=today[0];}
+
+const P=PLACES.map(a=>{const d=hav(HOTEL.lat,HOTEL.lng,a[2],a[3]);return{n:a[0],t:a[1],lat:a[2],lng:a[3],id:a[4],rt:a[5],rv:a[6],h:a[7],hs:a[8],no:a[9],d,b:d<500?1:d<1000?2:3}})
+  .filter(p=>p.d<=2000).sort((a,b)=>a.d-b.d);
+P.forEach((p,i)=>p.k=i+1);
+
+/* ================= MAP ================= */
+const map=L.map("map",{zoomControl:false,attributionControl:true}).setView([HOTEL.lat,HOTEL.lng],15);
+const esriSat=L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}",{maxZoom:19,maxNativeZoom:19,attribution:"Citra © Esri, Maxar, Earthstar Geographics"});
+const esriRoads=L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Transportation/MapServer/tile/{z}/{y}/{x}",{maxZoom:19,opacity:.9});
+const esriLabels=L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}",{maxZoom:19});
+const osm=L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png",{maxZoom:19,attribution:"© OpenStreetMap contributors"});
+const satHybrid=L.layerGroup([esriSat,esriRoads,esriLabels]).addTo(map);
+L.control.layers({"Satelit + jalan":satHybrid,"Satelit saja":esriSat,"Peta jalan (OSM)":osm},null,{position:"topright",collapsed:true}).addTo(map);
+L.control.zoom({position:"bottomright"}).addTo(map);
+L.control.scale({imperial:false,position:"bottomright"}).addTo(map);
+
+/* cincin radius */
+const rings={};
+[3,2,1].forEach(b=>{const B=BANDS[b];
+  rings[b]=L.circle([HOTEL.lat,HOTEL.lng],{radius:B.r,color:B.c,weight:2.5,dashArray:"8 8",fill:true,fillColor:B.c,fillOpacity:.06,interactive:false}).addTo(map);
+  L.tooltip({permanent:true,direction:"center",className:"rlbl"}).setLatLng(L.latLng(HOTEL.lat+B.r/110574,HOTEL.lng)).setContent(B.r<1000?B.r+" m":B.r/1000+" km").addTo(map);
+});
+
+/* hotel */
+const hotelIcon=L.divIcon({className:"",html:'<div class="hotel"><svg viewBox="0 0 24 24"><path d="M7 13a3 3 0 1 0 0-6 3 3 0 0 0 0 6zm12-6h-8v7H3V5H1v15h2v-3h18v3h2v-9a4 4 0 0 0-4-4z"/></svg></div>',iconSize:[40,40],iconAnchor:[20,20]});
+L.marker([HOTEL.lat,HOTEL.lng],{icon:hotelIcon,zIndexOffset:1000,keyboard:true,title:HOTEL.n}).addTo(map)
+ .bindPopup(`<div class="pp"><div class="nm">${esc(HOTEL.n)}</div><div class="meta">Titik pusat · tempat menginap</div><div class="meta">${esc(HOTEL.a)}</div></div>`)
+ .bindTooltip("LePolonia Hotel",{permanent:true,direction:"bottom",offset:[0,18],className:"lbl"});
+
+/* marker tempat */
+const mk={};
+P.forEach(p=>{
+  const icon=L.divIcon({className:"",html:`<div class="mk" id="m${p.k}" style="background:${COL[p.t]}">${p.k}</div>`,iconSize:[30,30],iconAnchor:[15,15],popupAnchor:[0,-14]});
+  const m=L.marker([p.lat,p.lng],{icon,title:p.n,keyboard:true});
+  m.bindPopup(()=>popupHtml(p),{maxWidth:260});
+  m.bindTooltip(p.n,{permanent:true,direction:"right",offset:[14,0],className:"lbl"});
+  m.on("click",()=>select(p.k,false));
+  mk[p.k]=m;
+});
+function popupHtml(p){const o=openNow(p);
+  return `<div class="pp"><div class="nm">${p.k}. ${esc(p.n)}</div>
+  <div class="meta"><b>${fmt(p.d)}</b> dari hotel · ${p.t==="warkop"?"Warkop":"Kafe"} · ★ ${p.rt.toFixed(1).replace(".",",")} (${p.rv.toLocaleString("id-ID")})</div>
+  <div class="meta">${esc(p.hs)}${o===null?"":o?' · <b style="color:#1a7f37">Buka</b>':' · <b style="color:#b42318">Tutup</b>'}</div>
+  <div class="note">${esc(p.no)}</div>
+  <div class="acts"><a class="btn pri" href="${gmRoute(p)}" target="_blank" rel="noopener">Rute dari hotel</a><a class="btn" href="${gmPlace(p)}" target="_blank" rel="noopener">Google Maps</a></div></div>`}
+
+/* ================= STATE & UI ================= */
+let band=0,types={warkop:true,cafe:true},onlyOpen=false,sel=null,labels=true;
+const $=id=>document.getElementById(id), list=$("list");
+const visible=p=>(!band||p.b===band)&&types[p.t]&&(!onlyOpen||openNow(p)===true);
+
+function render(fit){
+  const vis=P.filter(visible);
+  P.forEach(p=>{const m=mk[p.k],v=vis.includes(p);
+    if(v&&!map.hasLayer(m))m.addTo(map); if(!v&&map.hasLayer(m))m.remove();
+    if(v){labels&&map.getZoom()>=16?m.openTooltip():m.closeTooltip()}});
+  Object.entries(rings).forEach(([b,c])=>c.setStyle({weight:!band||+b===band?3:1.5,opacity:!band||+b===band?1:.45,fillOpacity:+b===band?.14:.05}));
+  $("ht").textContent=band?"Radius "+BANDS[band].t:"Semua tempat (0–2 km)";
+  $("cnt").textContent=vis.length+" tempat";
+  const groups=band?[band]:[1,2,3];
+  list.innerHTML=groups.map(b=>{const it=vis.filter(p=>p.b===b);
+    if(!it.length&&band)return '<p class="meta" style="padding:16px 6px">Tidak ada tempat yang cocok dengan filter ini.</p>';
+    if(!it.length)return "";
+    return `<div class="gh"><i style="background:${BANDS[b].c}"></i>${BANDS[b].t} · ${it.length} tempat</div>`+it.map(p=>{const o=openNow(p);
+      return `<button class="card${sel===p.k?" on":""}" data-k="${p.k}" id="c${p.k}">
+      <span class="num" style="background:${COL[p.t]}">${p.k}</span>
+      <span><span class="nm">${esc(p.n)}</span>
+      <div class="meta">★ ${p.rt.toFixed(1).replace(".",",")} (${p.rv.toLocaleString("id-ID")}) · ${p.t==="warkop"?"Warkop":"Kafe"}</div>
+      <div class="meta"><b>±${fmt(p.d)}</b> · ${esc(p.hs)}${o===null?"":o?' · <b style="color:#1a7f37">Buka</b>':' · <b style="color:#b42318">Tutup</b>'}</div>
+      <div class="note">${esc(p.no)}</div></span></button>`}).join("")}).join("")||'<p class="meta" style="padding:16px 6px">Tidak ada tempat yang cocok dengan filter ini.</p>';
+  if(fit)fitBand();
+}
+function padOpts(){const mob=innerWidth<=700;
+  return mob?{paddingTopLeft:[20,120],paddingBottomRight:[20,$("panel").offsetHeight+20]}:{paddingTopLeft:[20,110],paddingBottomRight:[$("panel").offsetWidth+40,20]}}
+function fitBand(){const r=band?BANDS[band].r:2000;map.flyToBounds(L.latLng(HOTEL.lat,HOTEL.lng).toBounds(r*2),{...padOpts(),duration:.6})}
+function select(k,fly){sel=k;const p=P.find(x=>x.k===k);
+  document.querySelectorAll(".mk.on").forEach(e=>e.classList.remove("on"));
+  const el=$("m"+k);el&&el.classList.add("on");
+  document.querySelectorAll(".card.on").forEach(e=>e.classList.remove("on"));
+  const c=$("c"+k);if(c){c.classList.add("on");c.scrollIntoView({behavior:"smooth",block:"nearest"})}
+  if(fly){const o=padOpts(),z=Math.max(map.getZoom(),17);
+    const pt=map.project([p.lat,p.lng],z),dx=((o.paddingBottomRight[0]-o.paddingTopLeft[0])/2),dy=((o.paddingBottomRight[1]-o.paddingTopLeft[1])/2);
+    map.flyTo(map.unproject(pt.add([dx,dy]),z),z,{duration:.6});map.once("moveend",()=>mk[k].openPopup())}
+}
+
+$("tabs").addEventListener("click",e=>{const b=e.target.closest(".tab");if(!b)return;band=+b.dataset.b;
+  document.querySelectorAll(".tab").forEach(x=>x.setAttribute("aria-pressed",x===b));sel=null;map.closePopup();render(true);setSheet("mid")});
+document.querySelectorAll("[data-t]").forEach(b=>b.addEventListener("click",()=>{const t=b.dataset.t,o=t==="cafe"?"warkop":"cafe";
+  if(types[t]&&!types[o])return toast("Minimal satu jenis harus aktif");types[t]=!types[t];b.setAttribute("aria-pressed",types[t]);render()}));
+$("bOpen").addEventListener("click",e=>{onlyOpen=!onlyOpen;e.currentTarget.setAttribute("aria-pressed",onlyOpen);render()});
+list.addEventListener("click",e=>{const c=e.target.closest(".card");if(!c)return;select(+c.dataset.k,true);if(innerWidth<=700)setSheet("min")});
+$("bHome").addEventListener("click",()=>{map.closePopup();fitBand()});
+$("bLbl").addEventListener("click",e=>{labels=!labels;e.currentTarget.setAttribute("aria-pressed",labels);render()});
+map.on("zoomend",()=>render());
+
+/* lokasi saya (hanya jalan di https, mis. GitHub Pages) */
+let me;
+$("bMe").addEventListener("click",()=>{if(!navigator.geolocation)return toast("Browser tidak mendukung lokasi");
+  toast("Mencari lokasi…");navigator.geolocation.getCurrentPosition(pos=>{const ll=[pos.coords.latitude,pos.coords.longitude];
+    me&&me.remove();me=L.circleMarker(ll,{radius:8,color:"#fff",weight:3,fillColor:"#1a73e8",fillOpacity:1}).addTo(map).bindPopup("Lokasi Anda · "+fmt(hav(HOTEL.lat,HOTEL.lng,ll[0],ll[1]))+" dari hotel");
+    map.flyTo(ll,16);me.openPopup()},()=>toast("Izin lokasi ditolak atau tidak tersedia"),{enableHighAccuracy:true,timeout:10000})});
+
+/* bottom sheet di HP */
+const panel=$("panel");
+function setSheet(s){if(innerWidth>700)return;panel.classList.toggle("min",s==="min");panel.classList.toggle("max",s==="max")}
+$("grab").addEventListener("click",()=>setSheet(panel.classList.contains("min")?"mid":panel.classList.contains("max")?"min":"max"));
+let y0=null;
+$("grab").addEventListener("touchstart",e=>{y0=e.touches[0].clientY},{passive:true});
+panel.querySelector(".ph").addEventListener("touchstart",e=>{y0=e.touches[0].clientY},{passive:true});
+panel.addEventListener("touchend",e=>{if(y0===null)return;const dy=e.changedTouches[0].clientY-y0;y0=null;
+  if(Math.abs(dy)<40)return;const st=panel.classList.contains("min")?0:panel.classList.contains("max")?2:1;
+  setSheet(["min","mid","max"][Math.max(0,Math.min(2,st+(dy<0?1:-1)))])},{passive:true});
+
+let tt;function toast(m){const t=$("toast");t.textContent=m;t.classList.add("show");clearTimeout(tt);tt=setTimeout(()=>t.classList.remove("show"),2200)}
+
+render(false);
+map.whenReady(()=>setTimeout(fitBand,150));
+}
+</script>
+</body>
+</html>
